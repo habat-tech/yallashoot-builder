@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#82182f">
+<title>محرر قالب يلاشوت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --body-bg:#ECEEF3; --primary:#82182f; --secondary:#fe9d1b; --card:#fff;
+  --card-border:#e9ebf0; --heading:#1d2026; --muted:#6b7280; --text:#000;
+  --radius:12px; --font:'Tajawal','Segoe UI',Tahoma,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:#e2e5ec;color:var(--heading);overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:0;background:none}
+
+/* ============ app shell ============ */
+.app-top{
+  position:sticky;top:0;z-index:60;background:var(--primary);color:#fff;
+  padding:7px 8px;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+  box-shadow:0 2px 10px rgba(0,0,0,.18)
+}
+.app-top .brand{font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-top .brand i{width:8px;height:8px;border-radius:50%;background:var(--secondary);display:inline-block;flex:0 0 auto}
+.app-top .grow{flex:1}
+.tbtn{
+  background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 8px;
+  font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto
+}
+.tbtn:active{transform:scale(.97)}
+.tbtn.solid{background:#fff;color:var(--primary)}
+.tbtn.warn{background:rgba(0,0,0,.18)}
+
+.statusline{background:#fff;font-size:11.5px;color:var(--muted);padding:5px 12px;
+  display:flex;gap:10px;align-items:center;border-bottom:1px solid #dfe3ea}
+.statusline b{color:var(--primary)}
+.dot{width:7px;height:7px;border-radius:50%;background:#16a34a;display:inline-block}
+
+/* ============ workbench ============ */
+.bench{display:flex;gap:14px;padding:12px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.stage-wrap{position:relative}
+.stage-label{display:flex;align-items:center;gap:8px;margin:0 4px 6px;font-size:12px;color:#5b6270}
+.stage-label .pill{background:#fff;border:1px solid #d8dde6;border-radius:20px;padding:3px 10px;font-weight:700}
+.stage-label .pill.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.phone{
+  width:390px;max-width:calc(100vw - 24px);background:var(--body-bg);
+  border-radius:18px;box-shadow:0 10px 30px rgba(20,25,40,.18);overflow:hidden;
+  border:1px solid #cfd5e0;position:relative
+}
+.phone .phone-top{height:22px;background:#fff;display:flex;align-items:center;justify-content:center}
+.phone .phone-top span{width:70px;height:5px;border-radius:4px;background:#d8dce4}
+.canvas{padding:10px 10px 24px;min-height:520px}
+.canvas.desktop{width:1000px;max-width:none}
+.phone.desktop-mode{width:1000px;max-width:none}
+
+/* ============ sections & blocks ============ */
+.sec{position:relative;border-radius:14px;transition:background .15s;padding:2px 0}
+.sec.dragover{background:rgba(130,24,47,.06);outline:2px dashed rgba(130,24,47,.45)}
+.sec-tag{font-size:10.5px;color:#8a93a0;margin:6px 2px 4px;display:flex;align-items:center;gap:6px}
+.sec-tag::after{content:'';flex:1;height:1px;background:#d5dae3}
+.sec-empty{border:1px dashed #b9c0cc;border-radius:10px;padding:14px;text-align:center;color:#98a0ad;font-size:12px;margin:4px 0 8px}
+
+.blk{position:relative;margin:0 0 10px;border-radius:14px;transition:box-shadow .15s,transform .05s}
+.blk .blk-inner{position:relative;border-radius:14px}
+.blk.selected{box-shadow:0 0 0 2px var(--secondary),0 6px 16px rgba(130,24,47,.14)}
+.blk.dragging{opacity:.55;box-shadow:0 0 0 2px var(--primary)}
+.blk.drop-before::before,.blk.drop-after::after{
+  content:'';position:absolute;left:0;right:0;height:3px;background:var(--primary);border-radius:3px;z-index:5
+}
+.blk.drop-before::before{top:-6px}
+.blk.drop-after::after{bottom:-6px}
+.blk-tools{
+  position:absolute;top:4px;left:4px;z-index:20;display:flex;gap:4px;opacity:0;transition:opacity .12s
+}
+.blk.selected .blk-tools,.blk:hover .blk-tools{opacity:1}
+.blk-tools button{
+  width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #d8dde6;color:#404752;
+  display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.12)
+}
+.blk-tools button.handle{background:var(--primary);color:#fff;border-color:var(--primary);cursor:grab;touch-action:none}
+.blk-tools button.del{color:#b91c1c}
+.blk.editing [contenteditable="true"]{outline:1px dashed var(--secondary);outline-offset:2px;border-radius:4px;background:rgba(254,157,27,.07)}
+.blk-label{
+  position:absolute;top:-9px;right:8px;background:var(--primary);color:#fff;font-size:10px;
+  padding:1px 7px;border-radius:8px;z-index:15;opacity:0;transition:opacity .12s;pointer-events:none
+}
+.blk.selected .blk-label,.blk:hover .blk-label{opacity:1}
+
+/* ============ theme block previews (mirrors theme94) ============ */
+.pv{background:transparent;font-size:14px;color:var(--text);direction:rtl;text-align:right}
+.pv *{box-sizing:border-box}
+.pv .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--card-border);overflow:hidden}
+
+/* header */
+.pv-header{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px 10px;border:1px solid #e6e9ef}
+.pv-header .logo{background:var(--primary);color:#fff;font-weight:800;font-size:19px;padding:4px 12px;border-radius:8px;letter-spacing:.3px}
+.pv-header .ico{width:34px;height:34px;border-radius:9px;background:#f1f3f7;display:flex;align-items:center;justify-content:center;color:#5a6270;font-size:16px}
+.pv-header .nav{display:flex;gap:6px;flex:1;justify-content:flex-end;flex-wrap:nowrap;overflow:hidden}
+.pv-header .nav span{font-size:12px;color:#3c434e;background:#f3f5f8;padding:5px 8px;border-radius:8px;white-space:nowrap;flex:0 0 auto}
+.canvas:not(.desktop) .pv-header .nav{display:none}
+.canvas:not(.desktop) .pv-header .ico.search{margin-inline-start:auto}
+
+/* ticker */
+.pv-ticker{display:flex;align-items:center;height:42px;background:#fff;border-radius:6px;overflow:hidden;border:1px solid #e6e9ef}
+.pv-ticker .t{background:var(--primary);color:#fff;height:100%;display:flex;align-items:center;gap:5px;padding:0 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pv-ticker .m{flex:1;overflow:hidden;white-space:nowrap;font-size:12.5px;color:#333;position:relative}
+.pv-ticker .m span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+@keyframes pvscroll{from{transform:translateX(0)}to{transform:translateX(100%)}}
+
+/* categories */
+.pv-cats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pv-cats span{background:#fff;border:1px solid #e6e9ef;border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:700;color:#2b313c}
+.pv-cats span.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* slider */
+.pv-slider{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#1f6b3a,#0f3d21 55%,#123a24);height:196px}
+.pv-slider .glow{position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,rgba(255,255,255,.22),transparent 55%)}
+.pv-slider .cap{position:absolute;inset-inline:0;bottom:26px;text-align:center;color:#fff;font-weight:700;font-size:13px;padding:0 16px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.pv-slider .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;gap:5px;justify-content:center}
+.pv-slider .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
+.pv-slider .dots i.on{background:var(--secondary);width:14px;border-radius:4px}
+.pv-slider .arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+.pv-slider .arrow.r{right:8px} .pv-slider .arrow.l{left:8px}
+
+/* day tabs */
+.pv-days{display:flex;gap:8px;justify-content:center}
+.pv-days span{border:1px solid #e2e6ee;background:#fff;border-radius:22px;padding:8px 22px;font-size:13px;font-weight:700;color:#2b313c}
+.pv-days span.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* fixtures head */
+.pv-fxhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pv-fxhead h3{margin:0;font-size:17px;font-weight:800;color:#1d2026;position:relative;padding-right:10px}
+.pv-fxhead h3::before{content:'';position:absolute;right:0;top:2px;bottom:2px;width:4px;border-radius:3px;background:var(--primary)}
+.pv-fxhead .sel{margin-inline-start:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;color:#6b7280;background:#fff;border:1px solid #e6e9ef;border-radius:8px;padding:5px 8px}
+
+/* match table */
+.pv-fx{background:#fff;border-radius:12px;border:1px solid var(--card-border);overflow:hidden}
+.pv-fx table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.pv-fx .col-t{width:52px}.pv-fx .col-s{width:62px}
+.pv-fx thead th.col-t,.pv-fx thead th.col-s{text-align:center}
+.pv-fx thead th{font-size:11.5px;font-weight:700;color:#8a8a8a;background:#fafbfc;padding:7px 8px;text-align:right;border-bottom:1px solid #eef0f4}
+.pv-fx tbody tr{border-bottom:1px solid #f0f2f6}
+.pv-fx tbody tr:last-child{border-bottom:0}
+.pv-fx td{padding:9px 8px;vertical-align:middle}
+.pv-fx .tm{display:flex;align-items:center;gap:6px;font-weight:700;color:#22262e;font-size:12.5px}
+.pv-fx .tm img,.pv-fx .tm .cr{width:20px;height:20px;border-radius:50%;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#8a93a0;flex:0 0 auto}
+.pv-fx .vs{color:#9aa0aa;font-size:11px;padding:0 2px}
+.pv-fx .time{font-weight:800;color:var(--primary);font-size:12.5px;white-space:nowrap}
+.pv-fx .st{font-size:10.5px;background:#f1f3f7;color:#5b6270;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.pv-fx .meta{font-size:10px;color:#98a0ad;padding:0 8px 7px;display:flex;gap:6px;justify-content:center}
+
+/* ad slot */
+.pv-ad{border:1px dashed #c9cfda;border-radius:10px;background:#fff;color:#98a0ad;font-size:11.5px;text-align:center;padding:18px 10px}
+
+/* match page */
+.pv-mp{background:#fff;border-radius:12px;border:1px solid var(--card-border);padding:10px}
+.pv-mp .hero{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 0 10px}
+.pv-mp .crest{width:52px;height:52px;border-radius:50%;background:#f1f3f7;display:flex;align-items:center;justify-content:center;font-size:11px;color:#98a0ad;border:1px solid #e6e9ef}
+.pv-mp .vs{font-weight:800;color:#9aa0aa;font-size:15px}
+.pv-mp .tname{font-size:12px;font-weight:700;text-align:center;color:#22262e;margin-top:4px}
+.pv-mp .kick{text-align:center;font-size:11.5px;color:var(--primary);font-weight:700;margin-top:6px}
+.pv-mp .tabs{display:flex;gap:6px;margin-top:10px;border-bottom:1px solid #eef0f4;padding-bottom:6px}
+.pv-mp .tabs span{flex:1;text-align:center;font-size:12px;font-weight:700;color:#5b6270;padding:6px 0;border-radius:8px;background:#f5f7fa}
+.pv-mp .tabs span.on{background:var(--primary);color:#fff}
+.pv-mp .panel{margin-top:8px;font-size:11.5px;color:#8a93a0;text-align:center;padding:10px;border:1px dashed #e2e6ee;border-radius:8px}
+
+/* channels */
+.pv-chhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pv-chhead h3{margin:0;font-size:16px;font-weight:800}
+.pv-chhead .live{margin-inline-start:auto;font-size:10.5px;font-weight:700;color:#fff;background:#e11d48;border-radius:20px;padding:3px 8px}
+.pv-ch{background:#fff;border-radius:12px;border:1px solid var(--card-border);padding:8px;margin-bottom:8px}
+.pv-ch .top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pv-ch .av{width:30px;height:30px;border-radius:50%;background:#f1f3f7;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.pv-ch .nm{font-size:13px;font-weight:800}
+.pv-ch .player{position:relative;border-radius:10px;background:#0d0f13;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.pv-ch .player .pl{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:16px}
+.pv-ch .player .wm{position:absolute;bottom:6px;left:8px;color:#fff;font-size:10px;opacity:.85}
+
+/* posts */
+.pv-posts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv-post{background:#fff;border-radius:10px;border:1px solid var(--card-border);overflow:hidden}
+.pv-post .th{height:86px;background:linear-gradient(135deg,#2b313c,#4a5364);display:flex;align-items:flex-end;padding:6px;color:#fff;font-size:10.5px;font-weight:700}
+.pv-post .tt{font-size:11.5px;padding:7px;font-weight:700;line-height:1.5;color:#22262e}
+
+/* footer */
+.pv-footer{background:#fff;border-radius:12px;padding:12px;border:1px solid var(--card-border)}
+.pv-footer .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-footer h4{margin:0 0 6px;font-size:12.5px;font-weight:800;border-bottom:2px solid var(--primary);display:inline-block;padding-bottom:3px}
+.pv-footer a{display:block;background:#eceef3;border-radius:7px;padding:5px 8px;font-size:11px;color:#555;margin-bottom:5px}
+.pv-footer .bot{margin-top:10px;border-top:1px solid #e0e0e0;padding-top:8px;font-size:10.5px;color:#8a9099;text-align:center}
+
+/* text + heading + image blocks */
+.pv-h{margin:0;font-size:17px;font-weight:800;color:#1d2026;position:relative;padding-right:10px}
+.pv-h::before{content:'';position:absolute;right:0;top:2px;bottom:2px;width:4px;border-radius:3px;background:var(--primary)}
+.pv-p{margin:0;font-size:13px;line-height:1.9;color:#3c434e;background:#fff;border-radius:10px;padding:10px 12px;border:1px solid var(--card-border)}
+.pv-img{border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--card-border)}
+.pv-img .ph{aspect-ratio:16/9;background:linear-gradient(135deg,#8fa0b8,#5c6b82);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.pv-img .cap{font-size:11px;color:#6b7280;padding:6px 8px;text-align:center}
+
+/* ============ inspector ============ */
+.inspector{
+  width:340px;max-width:calc(100vw - 24px);background:#fff;border-radius:16px;
+  box-shadow:0 10px 30px rgba(20,25,40,.14);padding:12px;border:1px solid #dfe3ea;
+  position:sticky;top:78px
+}
+.inspector h2{margin:0 0 4px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.inspector .sub{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.field{margin-bottom:9px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:#404752;margin-bottom:4px}
+.field input[type=text],.field textarea,.field select{
+  width:100%;font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid #d8dde6;
+  border-radius:9px;background:#fafbfc;color:#1d2026
+}
+.field textarea{min-height:112px;resize:vertical;line-height:1.7}
+.field input[type=range]{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:10.5px;color:#8a93a0;line-height:1.6;margin-top:6px}
+.insp-empty{font-size:12px;color:#8a93a0;line-height:1.9;text-align:center;padding:14px 6px}
+.insp-empty b{color:var(--primary)}
+.ibtn{background:var(--primary);color:#fff;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:700;width:100%}
+.ibtn.ghost{background:#f1f3f7;color:#404752;margin-top:6px}
+.ibtn.danger{background:#fdeaea;color:#b91c1c;margin-top:6px}
+
+/* ============ palette sheet ============ */
+.sheet-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:80;opacity:0;pointer-events:none;transition:opacity .18s}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:90;background:#fff;border-radius:18px 18px 0 0;
+  padding:12px 12px calc(16px + env(safe-area-inset-bottom));max-height:76vh;overflow:auto;
+  transform:translateY(102%);transition:transform .22s ease
+}
+.sheet.on{transform:translateY(0)}
+.sheet .grab{width:44px;height:5px;border-radius:4px;background:#d8dce4;margin:0 auto 10px}
+.sheet h3{margin:0 0 10px;font-size:14px;font-weight:800}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.palette button{
+  display:flex;align-items:center;gap:8px;background:#f7f8fb;border:1px solid #e2e6ee;border-radius:11px;
+  padding:10px;font-size:12.5px;font-weight:700;color:#2b313c;text-align:right
+}
+.palette button .ic{width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #e2e6ee;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+.palette button:active{background:#eef0f5}
+
+/* ============ modal / toast ============ */
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.5);z-index:100;display:none;align-items:center;justify-content:center;padding:14px}
+.modal-bg.on{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:640px;max-height:86vh;overflow:auto;padding:14px}
+.modal h3{margin:0 0 8px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.modal textarea{width:100%;min-height:220px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;
+  direction:ltr;text-align:left;border:1px solid #d8dde6;border-radius:10px;padding:10px;background:#fafbfc;color:#1d2026}
+.modal .acts{display:flex;gap:8px;margin-top:10px}
+.modal .acts .ibtn{margin:0}
+.toast{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d2026;color:#fff;
+  padding:10px 16px;border-radius:22px;font-size:12.5px;font-weight:700;z-index:200;opacity:0;transition:.2s;pointer-events:none
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:900px){.inspector{position:static;width:100%;max-width:none}}
+/* أجهزة اللمس: مقبض السحب ظاهر دايمًا */
+/* ============ صفحة الموضوع ============ */
+.postwrap{display:block}
+.canvas.desktop .postwrap{display:grid;grid-template-columns:1fr 300px;gap:12px;align-items:start}
+.pv-ptitle{margin:0;font-size:25px;font-weight:800;line-height:1.5;color:#14181f}
+.pv-pmeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:7px 10px;font-size:11.5px;color:#5b6270}
+.pv-pmeta .av{width:26px;height:26px;border-radius:50%;background:#f1f3f7;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.pv-pmeta .nm{font-weight:800;color:#22262e;font-size:12px}
+.pv-pmeta .sep{color:#c3c9d4}
+.pv-pmeta .cat{margin-inline-start:auto;background:rgba(130,24,47,.08);color:var(--primary);font-weight:700;border-radius:20px;padding:3px 9px;font-size:11px}
+.pv-pbody{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:12px;font-size:13.5px;line-height:2;color:#262b35}
+.pv-pbody p{margin:0 0 10px}
+.pv-pbody figure{margin:10px 0 0}
+.pv-pbody .ph{aspect-ratio:4/3;border-radius:10px;background:linear-gradient(135deg,#8fa0b8,#5c6b82);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px}
+.pv-pbody figcaption{font-size:10.5px;color:#8a9099;text-align:center;margin-top:5px}
+.pv-readalso{background:#fff;border:1px solid var(--card-border);border-right:4px solid var(--primary);border-radius:10px;padding:10px 12px}
+.pv-readalso h4{margin:0 0 7px;font-size:12.5px;font-weight:800;color:var(--primary)}
+.pv-readalso a{display:block;font-size:12px;color:#2b313c;font-weight:700;padding:4px 0;border-bottom:1px dashed #eef0f4}
+.pv-readalso a:last-child{border-bottom:0}
+.pv-share{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:9px 10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pv-share .lbl{font-size:12px;font-weight:800;color:#404752;margin-inline-end:2px}
+.pv-share .b{width:32px;height:32px;border-radius:9px;background:#f1f3f7;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#3c434e}
+.pv-share .b.fb{background:#1877f2;color:#fff}
+.pv-share .b.x{background:#111;color:#fff}
+.pv-share .b.wa{background:#25d366;color:#fff}
+.pv-share .b.tg{background:#229ed9;color:#fff}
+.pv-author{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:11px;display:flex;gap:9px;align-items:flex-start}
+.pv-author .av{width:44px;height:44px;border-radius:50%;background:#f1f3f7;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:0 0 auto}
+.pv-author h5{margin:0;font-size:12.5px;font-weight:800;color:#22262e}
+.pv-author .bio{font-size:11px;color:#6b7280;line-height:1.8;margin-top:3px}
+.pv-pn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv-pn div{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:9px}
+.pv-pn small{display:block;font-size:10px;color:#8a93a0;margin-bottom:3px}
+.pv-pn b{font-size:11.5px;color:#22262e;line-height:1.6;display:block;font-weight:700}
+.pv-sugg .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv-sugg h4,.pv-cm h4,.pv-side h4{margin:0 0 8px;font-size:14px;font-weight:800;color:#1d2026;position:relative;padding-right:9px}
+.pv-sugg h4::before,.pv-cm h4::before,.pv-side h4::before{content:'';position:absolute;right:0;top:2px;bottom:2px;width:4px;border-radius:3px;background:var(--primary)}
+.pv-sugg .card2{background:#fff;border:1px solid var(--card-border);border-radius:10px;overflow:hidden}
+.pv-sugg .th{height:74px;background:linear-gradient(135deg,#2b313c,#4a5364)}
+.pv-sugg .tt{font-size:11px;font-weight:700;padding:6px 7px;line-height:1.5;color:#22262e}
+.pv-sugg .ct{font-size:9.5px;color:var(--primary);padding:0 7px 6px;font-weight:700}
+.pv-cm .c{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:9px;display:flex;gap:8px;margin-bottom:7px}
+.pv-cm .c .av{width:28px;height:28px;border-radius:50%;background:#f1f3f7;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--primary);font-weight:800}
+.pv-cm .c b{font-size:11.5px}
+.pv-cm .c p{margin:3px 0 0;font-size:11px;color:#4a4f59;line-height:1.7}
+.pv-cm .box{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:9px;font-size:11px;color:#98a0ad}
+.pv-side{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:11px}
+.pv-side .sbox{display:flex;align-items:center;gap:6px;background:#f5f7fa;border-radius:9px;padding:8px 10px;font-size:11.5px;color:#98a0ad;margin-bottom:10px}
+.pv-side ul{margin:0 0 10px;padding:0;list-style:none}
+.pv-side li{font-size:11.5px;font-weight:700;color:#2b313c;padding:6px 0;border-bottom:1px dashed #eef0f4;display:flex;gap:6px;line-height:1.5}
+.pv-side li i{color:var(--primary);font-style:normal;font-size:10px}
+.pv-side .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pv-side .chips span{background:#f1f3f7;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700;color:#404752}
+.pv-side .fol{display:flex;gap:6px}
+.pv-side .fol span{flex:1;text-align:center;background:var(--primary);color:#fff;border-radius:8px;padding:6px 0;font-size:11px;font-weight:700}
+
+@media (hover:none){
+  .blk{margin-bottom:18px}
+  .blk-tools{opacity:1;top:-16px;left:0;align-items:center}
+  .blk-tools .dup,.blk-tools .del{display:none}
+  .blk.selected .blk-tools .dup,.blk.selected .blk-tools .del{display:flex}
+  .blk-tools button{width:23px;height:23px;font-size:11px;border-radius:7px}
+  .blk-label{opacity:0;background:rgba(130,24,47,.9);font-size:9.5px;top:-15px}
+  .blk.selected .blk-label{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="app-top">
+  <div class="brand"><i></i>محرر قالب يلاشوت</div>
+  <div class="grow"></div>
+  <button class="tbtn" id="btnAdd">＋ إضافة</button>
+  <button class="tbtn" id="btnExport">تصدير HTML</button>
+  <button class="tbtn solid" id="btnJson">JSON</button>
+  <button class="tbtn warn" id="btnMore">⋯</button>
+</div>
+<div class="statusline">
+  <span class="dot"></span><span id="saveState">تم الحفظ تلقائيًا</span>
+  <span class="grow" style="flex:1"></span>
+  <span>العرض: <b id="wLabel">390px موبايل</b></span>
+</div>
+
+<div class="bench">
+  <div class="stage-wrap">
+    <div class="stage-label">
+      <button class="pill on" id="pgHome">الرئيسية</button>
+      <button class="pill" id="pgPost">صفحة الموضوع</button>
+      <span style="flex:1"></span>
+      <button class="pill on" id="btnPhone">390</button>
+      <button class="pill" id="btnDesktop">1000</button>
+    </div>
+    <div class="phone" id="phone">
+      <div class="phone-top"><span></span></div>
+      <div class="canvas" id="canvas"></div>
+    </div>
+  </div>
+  <div class="inspector" id="inspector"></div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h3>إضافة عنصر</h3>
+  <div class="palette" id="palette"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">تصدير</h3>
+    <textarea id="modalText" readonly></textarea>
+    <div class="acts">
+      <button class="ibtn" id="modalCopy">نسخ</button>
+      <button class="ibtn ghost" id="modalDownload">تنزيل ملف</button>
+      <button class="ibtn ghost" id="modalClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* =========================================================
+   محرر قالب يلاشوت — كل الحالة في localStorage
+   ========================================================= */
+const LS_KEY = 'yl_builder_v1';
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => 'b' + Math.random().toString(36).slice(2,8);
+
+const PALETTE = [
+  {type:'header',  name:'هيدر الموقع',      icon:'▤'},
+  {type:'ticker',  name:'شريط الأخبار',     icon:'▬'},
+  {type:'cats',    name:'أزرار التصنيفات',  icon:'◉'},
+  {type:'slider',  name:'السلايدر',          icon:'▣'},
+  {type:'days',    name:'تبويبات الأيام',    icon:'▭'},
+  {type:'fxhead',  name:'عنوان الجدول',      icon:'⌸'},
+  {type:'table',   name:'جدول المباريات',    icon:'☰'},
+  {type:'ad',      name:'مساحة إعلانية',     icon:'▢'},
+  {type:'matchpage',name:'صفحة المباراة',    icon:'◫'},
+  {type:'chhead',  name:'عنوان القنوات',     icon:'⌁'},
+  {type:'channel', name:'بطاقة قناة',        icon:'▶'},
+  {type:'posts',   name:'آخر الأخبار',       icon:'▦'},
+  {type:'heading', name:'عنوان نصي',         icon:'H'},
+  {type:'text',    name:'فقرة نص',           icon:'¶'},
+  {type:'image',   name:'صورة',              icon:'▨'},
+  {type:'footer',  name:'الفوتر',            icon:'▥'},
+  {type:'ptitle',   name:'عنوان الموضوع',      icon:'T'},
+  {type:'pmeta',    name:'الكاتب والتاريخ والقسم', icon:'@'},
+  {type:'pbody',    name:'محتوى الموضوع',      icon:'¶'},
+  {type:'readalso', name:'اقرأ أيضاً',          icon:'↳'},
+  {type:'share',    name:'خانة المشاركة',      icon:'⇪'},
+  {type:'author',   name:'خانة الكاتب',        icon:'☺'},
+  {type:'prevnext', name:'السابق والتالي',      icon:'⇄'},
+  {type:'sugg',     name:'مواضيع مقترحة',      icon:'▦'},
+  {type:'comments', name:'التعليقات',          icon:'☵'},
+  {type:'sidebar',  name:'القائمة الجانبية',   icon:'▯'}
+];
+const LABEL = Object.fromEntries(PALETTE.map(p => [p.type, p.name]));
+
+const DEFAULTS = {
+  header:   {logo:'yallashoot-test', nav:'الرئيسية، مباريات اليوم، الدوريات، القنوات'},
+  ticker:   {label:'أخبار سريعة', text:'الأهلي يعلن عن برنامج إعداد خاص للموسم الجديد'},
+  cats:     {items:'بيست*، عشوائي، الدوري المصري، أخبار الرياضة'},
+  slider:   {caption:'دوري أبطال أوروبا: نتائج الجولة وتأثيرها على الترتيب', h:'196'},
+  days:     {items:'أمس، اليوم، غد', active:'1'},
+  fxhead:   {title:'جدول المباريات', sel:'كل الدوريات'},
+  table:    {rows:'US Ben Guerdane|Espérance de Tunis|13:00|الدوري التونسي|لم تبدأ\nRCA Zemamra|Union Touarga Sport|16:00|الدوري المغربي|لم تبدأ\nAston Villa|Leeds|14:30|الدوري الإنجليزي|لم تبدأ\nEverton|Sunderland|17:00|الدوري الإنجليزي|لم تبدأ'},
+  ad:       {text:'مساحة إعلانية — أسفل الجدول'},
+  matchpage:{home:'Aston Villa', away:'Leeds', time:'14:30', status:'لم تبدأ', tabs:'المعلومات، التشكيلة، الأحداث'},
+  chhead:   {title:'قنوات البث المباشر'},
+  channel:  {name:'FIFA', letter:'F', sub:'بث مباشر'},
+  posts:    {titles:'الأهلي يعلن عن برنامج إعداد خاص للموسم الجديد\nنتائج الجولة الأولى من الدوري المصري'},
+  heading:  {text:'عنوان القسم'},
+  text:     {text:'اكتب هنا أي كلام تريده يظهر في الصفحة. اضغط على النص وعدله مباشرة.'},
+  image:    {caption:'صورة الخبر', h:'0'},
+  footer:   {title1:'الأقسام', links:'مباريات اليوم، الدوريات، القنوات، آخر الأخبار', copy:'© 2026 yallashoot-test — كل الحقوق محفوظة'},
+  ptitle:   {text:'الأهلي يعلن عن برنامج إعداد خاص للموسم الجديد'},
+  pmeta:    {author:'أحمد رجب', date:'26 ديسمبر 2026', cat:'أخبار الرياضة'},
+  pbody:    {html:'<p>أعلن النادي الأهلي عن برنامج إعداد خاص للموسم الجديد، يشمل معسكراً خارجياً ومجموعة من المباريات الودية.</p><p>ويهدف الجهاز الفني من خلال هذا البرنامج إلى تجهيز اللاعبين بدنياً وفنياً قبل انطلاق المسابقة المحلية.</p>', caption:'صورة من مران الفريق'},
+  readalso: {title:'اقرأ أيضاً', items:'تشكيل الأهلي المتوقع في مباراة اليوم\nموعد مباراة الأهلي القادمة والقناة الناقلة'},
+  share:    {label:'شارك الموضوع'},
+  author:   {name:'أحمد رجب', bio:'متابع للدوري المصري والأوروبي، أكتب عن المباريات والانتقالات هنا.'},
+  prevnext: {prev:'نتائج الجولة الأولى من الدوري المصري', next:'تشكيل الأهلي المتوقع أمام الزمالك'},
+  sugg:     {title:'مواضيع مقترحة', items:'أخبار الانتقالات: آخر التطورات\nملخص مباريات أمس\nترتيب جدول الدوري بعد الجولة'},
+  comments: {title:'التعليقات', name:'متابع', text:'متابع معاك، ياريت تكتب عن التشكيل المتوقع قبل كل ماتش.'},
+  sidebar:  {title:'القائمة الجانبية', items:'أخبار الانتقالات\nملخص مباريات أمس\nترتيب الدوري', chips:'الدوري المصري، أوروبا، كأس العالم'}
+};
+
+/* الحقول اللي تظهر في لوحة التعديل */
+const FIELDS = {
+  header:   [['logo','نص اللوجو','text'],['nav','روابط القائمة (بفاصلة)','text']],
+  ticker:   [['label','عنوان الشريط','text'],['text','الخبر المتحرك','text']],
+  cats:     [['items','الأزرار (بفاصلة، * للنشط)','text']],
+  slider:   [['caption','تعليق الصورة','text'],['h','ارتفاع السلايدر (px)','number']],
+  days:     [['items','الأيام (بفاصلة)','text'],['active','رقم اليوم النشط (يبدأ من 0)','number']],
+  fxhead:   [['title','العنوان','text'],['sel','نص الاختيار','text']],
+  table:    [['rows','صفوف المباريات — كل سطر: المضيف|الضيف|الوقت|الدوري|الحالة','textarea']],
+  ad:       [['text','نص المساحة','text']],
+  matchpage:[['home','الفريق الأول','text'],['away','الفريق الثاني','text'],['time','الوقت','text'],['status','الحالة','text'],['tabs','التبويبات (بفاصلة)','text']],
+  chhead:   [['title','العنوان','text']],
+  channel:  [['name','اسم القناة','text'],['letter','حرف الأفاتار','text'],['sub','سطر صغير','text']],
+  posts:    [['titles','عناوين الأخبار — كل سطر خبر','textarea']],
+  heading:  [['text','نص العنوان','text']],
+  text:     [['text','الفقرة','textarea']],
+  image:    [['caption','تعليق الصورة','text'],['h','ارتفاع الصورة (px، 0 تلقائي)','number']],
+  footer:   [['title1','عنوان العمود','text'],['links','الروابط (بفاصلة)','text'],['copy','سطر الحقوق','text']],
+  ptitle:   [['text','عنوان الموضوع','text']],
+  pmeta:    [['author','اسم الكاتب','text'],['date','التاريخ','text'],['cat','القسم','text']],
+  pbody:    [['html','نص الموضوع (HTML بسيط: <p> لكل فقرة)','textarea'],['caption','تعليق صورة الموضوع','text']],
+  readalso: [['title','عنوان الصندوق','text'],['items','المواضيع — كل سطر موضوع','textarea']],
+  share:    [['label','نص الشريط','text']],
+  author:   [['name','اسم الكاتب','text'],['bio','نبذة قصيرة','textarea']],
+  prevnext: [['prev','الموضوع السابق','text'],['next','الموضوع التالي','text']],
+  sugg:     [['title','العنوان','text'],['items','المواضيع — كل سطر موضوع','textarea']],
+  comments: [['title','العنوان','text'],['name','اسم صاحب التعليق','text'],['text','نص التعليق','textarea']],
+  sidebar:  [['title','عنوان القائمة','text'],['items','أحدث المواضيع — كل سطر','textarea'],['chips','الأقسام (بفاصلة)','text']]
+};
+
+/* ---------- رندرة كل بلوك ---------- */
+function ed(key, val, tag='span', cls=''){
+  return `<${tag} class="ed ${cls}" contenteditable="true" data-edit="${key}">${esc(val)}</${tag}>`;
+}
+function crest(t){
+  const init = (t||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('');
+  return `<span class="cr">${esc(init)}</span>`;
+}
+const RENDER = {
+  header: s => `<div class="pv-header">
+      <span class="ico">☰</span>
+      <div class="logo">${ed('logo', s.logo)}</div>
+      <span class="ico search" style="margin-inline-start:auto">⌕</span>
+      <div class="nav">${(s.nav||'').split(/[،,]/).map(x=>`<span>${esc(x.trim())}</span>`).join('')}</div>
+    </div>`,
+  ticker: s => `<div class="pv-ticker">
+      <div class="t">▤ ${ed('label', s.label)}</div>
+      <div class="m"><span>${ed('text', s.text)}</span></div>
+    </div>`,
+  cats: s => `<div class="pv-cats">${(s.items||'').split(/[،,]/).map(x=>{
+      const on = x.includes('*'); return `<span class="${on?'on':''}">${esc(x.replace('*','').trim())}</span>`;
+    }).join('')}</div>`,
+  slider: s => `<div class="pv-slider" style="height:${parseInt(s.h)||196}px">
+      <div class="glow"></div>
+      <div class="arrow r">›</div><div class="arrow l">‹</div>
+      <div class="cap">${ed('caption', s.caption)}</div>
+      <div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></div>
+    </div>`,
+  days: s => `<div class="pv-days">${(s.items||'').split(/[،,]/).map((x,i)=>
+      `<span class="${String(i)===String(s.active)?'on':''}">${esc(x.trim())}</span>`).join('')}</div>`,
+  fxhead: s => `<div class="pv-fxhead"><h3>${ed('title', s.title)}</h3>
+      <div class="sel">${ed('sel', s.sel)} ▾</div></div>`,
+  table: s => {
+    const rows = (s.rows||'').split('\n').filter(l=>l.trim());
+    return `<div class="pv-fx"><table>
+      <thead><tr><th>المباراة</th><th class="col-t">الوقت</th><th class="col-s">الحالة</th></tr></thead>
+      <tbody>${rows.map(r=>{
+        const [h,a,t,lg,st] = r.split('|').map(x=>(x||'').trim());
+        return `<tr>
+          <td><div class="tm">${crest(h)}<span>${esc(h)}</span><span class="vs">×</span><span>${esc(a)}</span>${crest(a)}</div>
+            <div class="meta">${esc(lg||'')}</div></td>
+          <td class="time col-t" style="text-align:center">${esc(t||'')}</td>
+          <td class="col-s" style="text-align:center"><span class="st">${esc(st||'لم تبدأ')}</span></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  },
+  ad: s => `<div class="pv-ad">${ed('text', s.text)}</div>`,
+  matchpage: s => `<div class="pv-mp">
+      <div class="hero">
+        <div><div class="crest">${esc((s.home||'?')[0])}</div><div class="tname">${ed('home', s.home)}</div></div>
+        <div class="vs">VS</div>
+        <div><div class="crest">${esc((s.away||'?')[0])}</div><div class="tname">${ed('away', s.away)}</div></div>
+      </div>
+      <div class="kick">${ed('time', s.time)} — ${ed('status', s.status)}</div>
+      <div class="tabs">${(s.tabs||'').split(/[،,]/).map((x,i)=>
+        `<span class="${i===0?'on':''}">${esc(x.trim())}</span>`).join('')}</div>
+      <div class="panel">محتوى التبويب الأول — جدول بطاقة المباراة</div>
+    </div>`,
+  chhead: s => `<div class="pv-chhead"><h3>${ed('title', s.title)}</h3><span class="live">● LIVE</span></div>`,
+  channel: s => `<div class="pv-ch">
+      <div class="top"><div class="av">${esc(s.letter||'F')}</div>
+        <div><div class="nm">${ed('name', s.name)}</div>
+          <div style="font-size:10.5px;color:#8a93a0">${ed('sub', s.sub)}</div></div></div>
+      <div class="player"><div class="pl">▶</div><div class="wm">${esc(s.name)}</div></div>
+    </div>`,
+  posts: s => {
+    const t = (s.titles||'').split('\n').filter(x=>x.trim());
+    return `<div class="pv-posts">${t.map(x=>`<div class="pv-post">
+        <div class="th">${esc(x)}</div><div class="tt">${esc(x)}</div></div>`).join('')}</div>`;
+  },
+  heading: s => `<h3 class="pv-h">${ed('text', s.text)}</h3>`,
+  text: s => `<div class="pv-p">${ed('text', s.text)}</div>`,
+  image: s => `<div class="pv-img"><div class="ph" ${parseInt(s.h)?`style="height:${parseInt(s.h)}px;aspect-ratio:auto"`:''}>صورة</div>
+      <div class="cap">${ed('caption', s.caption)}</div></div>`,
+  footer: s => `<div class="pv-footer">
+      <div class="cols">
+        <div><h4>${ed('title1', s.title1)}</h4>
+          ${(s.links||'').split(/[،,]/).map(x=>`<a>${esc(x.trim())}</a>`).join('')}</div>
+        <div><h4>تابعنا</h4><a>تيليجرام</a><a>فيسبوك</a><a>يوتيوب</a></div>
+      </div>
+      <div class="bot">${ed('copy', s.copy)}</div>
+    </div>`,
+  ptitle: s => `<h1 class="pv-ptitle">${ed('text', s.text)}</h1>`,
+  pmeta: s => `<div class="pv-pmeta">
+      <span class="av">${esc((s.author||'أ').slice(0,1))}</span>
+      <span class="nm">${ed('author', s.author)}</span>
+      <span class="sep">•</span>
+      <span>${ed('date', s.date)}</span>
+      <span class="cat">${ed('cat', s.cat)}</span>
+    </div>`,
+  pbody: s => `<div class="pv-pbody"><div class="pbodytext" contenteditable="true" data-html="1">${s.html||''}</div>
+      <figure><div class="ph">صورة الموضوع — تظهر كاملة</div><figcaption>${ed('caption', s.caption)}</figcaption></figure></div>`,
+  readalso: s => `<div class="pv-readalso"><h4>${ed('title', s.title)}</h4>
+      ${(s.items||'').split('\n').filter(x=>x.trim()).map(x=>`<a>${esc(x)}</a>`).join('')}</div>`,
+  share: s => `<div class="pv-share"><span class="lbl">${ed('label', s.label)}</span>
+      <span class="b fb">f</span><span class="b x">X</span><span class="b wa">و</span>
+      <span class="b tg">ت</span><span class="b">🔗</span><span class="b">✉</span></div>`,
+  author: s => `<div class="pv-author"><div class="av">${esc((s.name||'أ').slice(0,1))}</div>
+      <div><h5>عن الكاتب: ${ed('name', s.name)}</h5><div class="bio">${ed('bio', s.bio)}</div></div></div>`,
+  prevnext: s => `<div class="pv-pn">
+      <div><small>الموضوع السابق</small><b>${ed('prev', s.prev)}</b></div>
+      <div><small>الموضوع التالي</small><b>${ed('next', s.next)}</b></div></div>`,
+  sugg: s => `<div class="pv-sugg"><h4>${ed('title', s.title)}</h4><div class="grid">
+      ${(s.items||'').split('\n').filter(x=>x.trim()).map(x=>`<div class="card2"><div class="th"></div><div class="tt">${esc(x)}</div><div class="ct">أخبار الرياضة</div></div>`).join('')}
+      </div></div>`,
+  comments: s => `<div class="pv-cm"><h4>${ed('title', s.title)}</h4>
+      <div class="c"><div class="av">${esc((s.name||'م').slice(0,1))}</div><div><b>${ed('name', s.name)}</b>
+        <p>${ed('text', s.text)}</p></div></div>
+      <div class="box">اكتب تعليق… (نموذج التعليقات بيظهر هنا)</div></div>`,
+  sidebar: s => `<div class="pv-side"><h4>${ed('title', s.title)}</h4>
+      <div class="sbox">⌕ ابحث في الموقع…</div>
+      <ul>${(s.items||'').split('\n').filter(x=>x.trim()).map(x=>`<li><i>▸</i>${esc(x)}</li>`).join('')}</ul>
+      <div class="chips">${(s.chips||'').split(/[،,]/).map(x=>`<span>${esc(x.trim())}</span>`).join('')}</div>
+      <div class="fol"><span>تيليجرام</span><span>فيسبوك</span></div>
+    </div>`
+};
+
+/* ---------- الحالة ---------- */
+function homeSections(){
+  return [
+    {id:'head', name:'أعلى الصفحة', blocks:[
+      {id:uid(), type:'header', s:{...DEFAULTS.header}},
+      {id:uid(), type:'ticker', s:{...DEFAULTS.ticker}},
+      {id:uid(), type:'cats',   s:{...DEFAULTS.cats}}
+    ]},
+    {id:'main', name:'محتوى الصفحة', blocks:[
+      {id:uid(), type:'slider', s:{...DEFAULTS.slider}},
+      {id:uid(), type:'posts',  s:{...DEFAULTS.posts}},
+      {id:uid(), type:'days',   s:{...DEFAULTS.days}},
+      {id:uid(), type:'fxhead', s:{...DEFAULTS.fxhead}},
+      {id:uid(), type:'table',  s:{...DEFAULTS.table}},
+      {id:uid(), type:'ad',     s:{...DEFAULTS.ad}},
+      {id:uid(), type:'matchpage', s:{...DEFAULTS.matchpage}},
+      {id:uid(), type:'chhead', s:{...DEFAULTS.chhead}},
+      {id:uid(), type:'channel',s:{...DEFAULTS.channel}}
+    ]},
+    {id:'foot', name:'أسفل الصفحة', blocks:[
+      {id:uid(), type:'footer', s:{...DEFAULTS.footer}}
+    ]}
+  ];
+}
+function postSections(){
+  return [
+    {id:'post', name:'صفحة الموضوع', blocks:[
+      {id:uid(), type:'ptitle',   s:{...DEFAULTS.ptitle}},
+      {id:uid(), type:'pmeta',    s:{...DEFAULTS.pmeta}},
+      {id:uid(), type:'pbody',    s:{...DEFAULTS.pbody}},
+      {id:uid(), type:'readalso', s:{...DEFAULTS.readalso}},
+      {id:uid(), type:'share',    s:{...DEFAULTS.share}},
+      {id:uid(), type:'author',   s:{...DEFAULTS.author}},
+      {id:uid(), type:'prevnext', s:{...DEFAULTS.prevnext}},
+      {id:uid(), type:'sugg',     s:{...DEFAULTS.sugg}},
+      {id:uid(), type:'comments', s:{...DEFAULTS.comments}}
+    ]},
+    {id:'side', name:'القائمة الجانبية', blocks:[
+      {id:uid(), type:'sidebar', s:{...DEFAULTS.sidebar}}
+    ]}
+  ];
+}
+function defaultState(){
+  return {version:2, pages:[
+    {id:'home', name:'الرئيسية', sections:homeSections()},
+    {id:'post', name:'صفحة الموضوع', sections:postSections()}
+  ]};
+}
+let state = defaultState();
+let pageIx = 0;
+let selected = null;
+function curPage(){ return state.pages[pageIx] || state.pages[0]; }
+function allSections(){ return state.pages.reduce((a,p)=>a.concat(p.sections), []); }
+
+function save(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    document.getElementById('saveState').textContent = 'تم الحفظ ' + new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){ document.getElementById('saveState').textContent = 'تعذر الحفظ'; }
+}
+let saveT = null;
+function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(save, 400); }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    const p = JSON.parse(raw);
+    if(p && Array.isArray(p.pages) && p.pages.length){ state = p; return true; }
+    if(p && Array.isArray(p.sections) && p.sections.length){
+      state = {version:2, pages:[
+        {id:'home', name:'الرئيسية', sections:p.sections},
+        {id:'post', name:'صفحة الموضوع', sections:postSections()}
+      ]};
+      return true;
+    }
+    return false;
+  }catch(e){ return false; }
+}
+
+/* ---------- رندرة اللوحة ---------- */
+const canvas = document.getElementById('canvas');
+
+function secHTML(sec){
+  return `<div class="sec" data-sec="${sec.id}">
+      <div class="sec-tag">${esc(sec.name)}</div>
+      ${sec.blocks.length ? sec.blocks.map(b => renderBlock(b)).join('')
+        : `<div class="sec-empty">اسحب عنصر هنا أو اضغط ＋ إضافة</div>`}
+    </div>`;
+}
+function canvasHTML(){
+  const page = curPage();
+  if(page.id === 'post'){
+    const main = page.sections.filter(x=>x.id!=='side');
+    const side = page.sections.filter(x=>x.id==='side');
+    return `<div class="postwrap">
+        <div class="postmain">${main.map(secHTML).join('')}</div>
+        <aside class="postside">${side.map(secHTML).join('')}</aside>
+      </div>`;
+  }
+  return page.sections.map(secHTML).join('');
+}
+function render(){
+  canvas.innerHTML = canvasHTML();
+  renderInspector();
+  fitPhone();
+}
+function renderBlock(b){
+  const inner = (RENDER[b.type] || (()=>'<div class="pv-ad">عنصر غير معروف</div>'))(b.s);
+  return `<div class="blk ${selected===b.id?'selected':''}" data-id="${b.id}" data-type="${b.type}">
+      <span class="blk-label">${esc(LABEL[b.type]||b.type)}</span>
+      <div class="blk-tools">
+        <button class="handle" title="اسحب">⠿</button>
+        <button class="dup" title="نسخ">⧉</button>
+        <button class="del" title="حذف">✕</button>
+      </div>
+      <div class="blk-inner pv">${inner}</div>
+    </div>`;
+}
+function findBlock(id){
+  for(const sec of allSections()){
+    const i = sec.blocks.findIndex(b=>b.id===id);
+    if(i>-1) return {sec, i, b:sec.blocks[i]};
+  }
+  return null;
+}
+
+/* ---------- لوحة التعديل ---------- */
+const inspector = document.getElementById('inspector');
+function renderInspector(){
+  const hit = selected ? findBlock(selected) : null;
+  if(!hit){
+    inspector.innerHTML = `<h2>إزاي تشتغل</h2>
+      <div class="insp-empty">
+        اضغط على أي عنصر في الصفحة عشان تعدل نصه وإعداداته.<br>
+        <b>⠿</b> اسحب العنصر من المقبض لترتيبه أو تنقله بين الأقسام.<br>
+        <b>＋</b> تضيف عنصر جديد، <b>✕</b> تحذف.<br>
+        كل حاجة بتتحفظ لوحدها.
+      </div>`;
+    return;
+  }
+  const b = hit.b;
+  const fields = FIELDS[b.type] || [];
+  inspector.innerHTML = `<h2>${esc(LABEL[b.type])} <span style="font-size:11px;color:#8a93a0;font-weight:500">— ${esc(hit.sec.name)}</span></h2>
+    <div class="sub">عدّل النص هنا أو دوس عليه في الصفحة واكتب.</div>
+    ${fields.map(([k,label,kind])=>{
+      const v = b.s[k]==null?'':b.s[k];
+      if(kind==='textarea')
+        return `<div class="field"><label>${esc(label)}</label><textarea data-f="${k}">${esc(v)}</textarea></div>`;
+      return `<div class="field"><label>${esc(label)}</label><input type="${kind==='number'?'number':'text'}" data-f="${k}" value="${esc(v)}"></div>`;
+    }).join('')}
+    <div class="row2">
+      <button class="ibtn ghost" data-act="up">▲ فوق</button>
+      <button class="ibtn ghost" data-act="down">▼ تحت</button>
+    </div>
+    <button class="ibtn ghost" data-act="dup">نسخ العنصر</button>
+    <button class="ibtn danger" data-act="del">حذف العنصر</button>
+    <div class="hint">الحفظ تلقائي في المتصفح. صدّر JSON لو عايز تحتفظ بالترتيب.</div>`;
+}
+
+inspector.addEventListener('input', e=>{
+  const f = e.target.getAttribute('data-f');
+  if(!f || !selected) return;
+  const hit = findBlock(selected); if(!hit) return;
+  hit.b.s[f] = e.target.value;
+  saveSoon(); renderCanvasOnly();
+});
+inspector.addEventListener('click', e=>{
+  const act = e.target.getAttribute('data-act');
+  if(!act || !selected) return;
+  const hit = findBlock(selected); if(!hit) return;
+  const {sec, i, b} = hit;
+  if(act==='del'){ sec.blocks.splice(i,1); selected=null; }
+  if(act==='dup'){ sec.blocks.splice(i+1,0,{id:uid(), type:b.type, s:{...b.s}}); }
+  if(act==='up' && i>0){ sec.blocks.splice(i-1,0,sec.blocks.splice(i,1)[0]); }
+  if(act==='down' && i<sec.blocks.length-1){ sec.blocks.splice(i+1,0,sec.blocks.splice(i,1)[0]); }
+  save(); render();
+});
+function renderCanvasOnly(){
+  const sel = selected;
+  canvas.innerHTML = canvasHTML();
+  selected = sel;
+}
+
+/* ---------- اختيار / حذف / نسخ / كتابة مباشرة ---------- */
+canvas.addEventListener('click', e=>{
+  const blk = e.target.closest('.blk');
+  if(!blk) { selected = null; render(); return; }
+  if(e.target.closest('.del')){
+    const hit = findBlock(blk.dataset.id);
+    if(hit){ hit.sec.blocks.splice(hit.i,1); selected=null; save(); render(); }
+    return;
+  }
+  if(e.target.closest('.dup')){
+    const hit = findBlock(blk.dataset.id);
+    if(hit){ hit.sec.blocks.splice(hit.i+1,0,{id:uid(),type:hit.b.type,s:{...hit.b.s}}); save(); render(); }
+    return;
+  }
+  if(selected !== blk.dataset.id){
+    selected = blk.dataset.id; render();
+    if(window.innerWidth < 900) setTimeout(()=>inspector.scrollIntoView({behavior:'smooth',block:'start'}), 60);
+  }
+});
+canvas.addEventListener('input', e=>{
+  const htmlEl = e.target.closest ? e.target.closest('[data-html]') : null;
+  if(htmlEl){
+    const blk = htmlEl.closest('.blk'); if(!blk) return;
+    const hit = findBlock(blk.dataset.id); if(!hit) return;
+    hit.b.s.html = htmlEl.innerHTML; saveSoon(); return;
+  }
+  const edEl = e.target.closest('[data-edit]');
+  if(!edEl) return;
+  const blk = edEl.closest('.blk'); if(!blk) return;
+  const hit = findBlock(blk.dataset.id); if(!hit) return;
+  hit.b.s[edEl.getAttribute('data-edit')] = edEl.textContent;
+  saveSoon();
+});
+canvas.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && e.target.closest('[data-edit]') && e.target.tagName!=='DIV'){ e.preventDefault(); e.target.blur(); }
+});
+canvas.addEventListener('focusout', e=>{
+  const edEl = e.target.closest ? e.target.closest('[data-edit]') : null;
+  if(!edEl) return;
+  const blk = edEl.closest('.blk'); if(!blk) return;
+  const hit = findBlock(blk.dataset.id); if(!hit) return;
+  hit.b.s[edEl.getAttribute('data-edit')] = edEl.textContent.trim();
+  save();
+});
+
+/* ---------- السحب والإفلات (لمس وماوس) ---------- */
+let drag = null;
+canvas.addEventListener('pointerdown', e=>{
+  const h = e.target.closest('.handle');
+  if(!h) return;
+  const blk = h.closest('.blk'); if(!blk) return;
+  e.preventDefault();
+  drag = {id: blk.dataset.id, el: blk, moved:false, x:e.clientX, y:e.clientY, target:null};
+  blk.classList.add('dragging');
+  blk.style.pointerEvents = 'none';
+  document.querySelectorAll('.blk-tools').forEach(t=>t.style.pointerEvents='none');
+  document.addEventListener('pointermove', onDragMove, {passive:false});
+  document.addEventListener('pointerup', onDragEnd);
+  document.addEventListener('pointercancel', onDragEnd);
+});
+function clearMarks(){
+  document.querySelectorAll('.blk').forEach(b=>b.classList.remove('drop-before','drop-after'));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('dragover'));
+}
+function onDragMove(e){
+  if(!drag) return;
+  e.preventDefault();
+  if(Math.abs(e.clientY-drag.y)>6 || Math.abs(e.clientX-drag.x)>6) drag.moved = true;
+  if(!drag.moved) return;
+  clearMarks();
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const tgtBlk = under && under.closest ? under.closest('.blk') : null;
+  const tgtSec = under && under.closest ? under.closest('.sec') : null;
+  if(tgtBlk && tgtBlk.dataset.id !== drag.id){
+    const r = tgtBlk.getBoundingClientRect();
+    const before = e.clientY < r.top + r.height/2;
+    tgtBlk.classList.add(before?'drop-before':'drop-after');
+    drag.target = {secId: tgtBlk.closest('.sec').dataset.sec, blockId: tgtBlk.dataset.id, pos: before?'before':'after'};
+  } else if(tgtSec){
+    tgtSec.classList.add('dragover');
+    drag.target = {secId: tgtSec.dataset.sec, blockId:null, pos:'end'};
+  } else {
+    drag.target = null;
+  }
+  const vh = window.innerHeight;
+  if(e.clientY < 100) window.scrollBy(0, -14);
+  else if(e.clientY > vh - 100) window.scrollBy(0, 14);
+}
+function onDragEnd(e){
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragEnd);
+  document.removeEventListener('pointercancel', onDragEnd);
+  if(!drag) return;
+  const d = drag; drag = null;
+  d.el.classList.remove('dragging');
+  d.el.style.pointerEvents = '';
+  document.querySelectorAll('.blk-tools').forEach(t=>t.style.pointerEvents='');
+  clearMarks();
+  if(!d.moved){ selected = d.id; render(); return; }
+  if(d.target){
+    moveBlock(d.id, d.target.secId, d.target.blockId, d.target.pos);
+  } else {
+    selected = d.id; render();
+  }
+}
+function moveBlock(id, secId, blockId, pos){
+  const src = findBlock(id); if(!src) return;
+  const b = src.b;
+  src.sec.blocks.splice(src.i,1);
+  const tsec = allSections().find(s=>s.id===secId) || curPage().sections[1] || curPage().sections[0];
+  if(blockId){
+    const ti = tsec.blocks.findIndex(x=>x.id===blockId);
+    const at = ti<0 ? tsec.blocks.length : (pos==='before'? ti : ti+1);
+    tsec.blocks.splice(at,0,b);
+  } else {
+    tsec.blocks.push(b);
+  }
+  selected = b.id; save(); render();
+}
+
+/* ---------- إضافة عناصر ---------- */
+const paletteEl = document.getElementById('palette');
+paletteEl.innerHTML = PALETTE.map(p=>`<button data-type="${p.type}"><span class="ic">${p.icon}</span>${p.name}</button>`).join('');
+paletteEl.addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  addBlock(btn.dataset.type);
+  closeSheet();
+});
+const SECTION_OF = {header:'head',ticker:'head',cats:'head',footer:'foot',
+  ptitle:'post',pmeta:'post',pbody:'post',readalso:'post',share:'post',author:'post',
+  prevnext:'post',sugg:'post',comments:'post',sidebar:'side'};
+function addBlock(type){
+  const b = {id:uid(), type, s:{...(DEFAULTS[type]||{})}};
+  const wanted = SECTION_OF[type] || 'main';
+  let sec = curPage().sections.find(x=>x.id===wanted);
+  if(!sec){
+    const pg = state.pages.find(pg=>pg.sections.some(x=>x.id===wanted));
+    if(pg){
+      pageIx = state.pages.indexOf(pg); syncPageBtns();
+      sec = pg.sections.find(x=>x.id===wanted);
+      toast('انتقلنا لـ' + pg.name);
+    }
+  }
+  if(!sec) sec = curPage().sections[curPage().sections.length-1];
+  const sel = selected ? findBlock(selected) : null;
+  if(sel && sel.sec.id===sec.id) sec.blocks.splice(sel.i+1,0,b);
+  else sec.blocks.push(b);
+  selected = b.id; save(); render(); toast('تمت إضافة: ' + (LABEL[type]||type));
+  document.getElementById('canvas').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ---------- شيت الإضافة ---------- */
+const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheetBg');
+function openSheet(){ sheet.classList.add('on'); sheetBg.classList.add('on'); }
+function closeSheet(){ sheet.classList.remove('on'); sheetBg.classList.remove('on'); }
+document.getElementById('btnAdd').onclick = openSheet;
+sheetBg.onclick = closeSheet;
+
+/* ---------- توست ---------- */
+let toastT = null;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800);
+}
+
+/* ---------- مودال ---------- */
+const modalBg = document.getElementById('modalBg'), modalText = document.getElementById('modalText');
+let modalFile = 'layout.html';
+function openModal(title, text, file){
+  document.getElementById('modalTitle').textContent = title;
+  modalText.value = text; modalFile = file;
+  modalBg.classList.add('on');
+}
+document.getElementById('modalClose').onclick = ()=> modalBg.classList.remove('on');
+modalBg.onclick = e=>{ if(e.target===modalBg) modalBg.classList.remove('on'); };
+document.getElementById('modalCopy').onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(modalText.value); toast('تم النسخ'); }
+  catch(e){ modalText.select(); document.execCommand('copy'); toast('تم النسخ'); }
+};
+document.getElementById('modalDownload').onclick = ()=>{
+  const blob = new Blob([modalText.value], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = modalFile;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('تم التنزيل: ' + modalFile);
+};
+
+/* ---------- التصدير ---------- */
+function stripEditable(html){
+  return html.replace(/\scontenteditable="true"/g,'').replace(/\sdata-edit="[^"]*"/g,'').replace(/class="ed\s*"/g,'');
+}
+function blockCSS(){
+  let out = `.yl-shell{direction:rtl;text-align:right;font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;color:#000;--primary:#82182f;--secondary:#fe9d1b;--card:#fff;--card-border:#e9ebf0;--radius:12px;background:#ECEEF3;padding:10px;border-radius:12px}
+.yl-shell *{box-sizing:border-box}
+.yl-shell .yl-block{margin-bottom:10px}
+.yl-shell .yl-block:last-child{margin-bottom:0}
+.yl-shell .yl-postwrap{display:block}
+@media (min-width:768px){.yl-shell .yl-postwrap{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}}
+`;
+
+  for(const sh of document.styleSheets){
+    let rules; try{ rules = sh.cssRules; }catch(e){ continue; }
+    if(!rules) continue;
+    for(const r of rules){
+      const sel = r.selectorText;
+      if(r.type===1 && sel && /^\.pv/.test(sel.trim())){
+        const scoped = sel.split(',').map(s=>'.yl-shell ' + s.trim()).join(',');
+        out += scoped + '{' + r.style.cssText + '}\n';
+      }
+    }
+  }
+  out += '@media (max-width:640px){.yl-shell .pv-header .nav{display:none}.yl-shell .pv-header .ico.search{margin-inline-start:auto}}\n';
+  return out;
+}
+function secExport(sec){
+  return `<!-- ===== ${sec.name} ===== -->\n` + sec.blocks.map(b=>{
+    const html = (RENDER[b.type]||(()=>''))(b.s);
+    return `  <!-- ${LABEL[b.type]||b.type} -->\n  <div class="yl-block" data-type="${b.type}">${stripEditable(html)}</div>`;
+  }).join('\n');
+}
+function exportHTML(){
+  const home = state.pages.find(p=>p.id==='home') || state.pages[0];
+  const post = state.pages.find(p=>p.id==='post');
+  let out = `<!-- ====== قالب يلاشوت — الترتيب المُصدَّر من المحرر ====== -->\n\n`;
+  out += `<!-- ============ ${home.name} ============ -->\n<div id="yl-page" class="yl-shell" dir="rtl">\n`;
+  out += home.sections.map(secExport).join('\n\n') + `\n</div>\n\n`;
+  if(post){
+    const main = post.sections.filter(x=>x.id!=='side');
+    const side = post.sections.filter(x=>x.id==='side');
+    out += `<!-- ============ ${post.name} ============ -->\n<div id="yl-post" class="yl-shell" dir="rtl">\n<div class="yl-postwrap">\n<div class="yl-postmain">\n`;
+    out += main.map(secExport).join('\n\n');
+    out += `\n</div>\n<aside class="yl-postside">\n`;
+    out += side.map(secExport).join('\n\n');
+    out += `\n</aside>\n</div>\n</div>\n\n`;
+  }
+  out += `<style>\n${blockCSS()}\n</style>\n`;
+  return out;
+}
+function exportJSON(){ return JSON.stringify(state, null, 2); }
+document.getElementById('btnExport').onclick = ()=> openModal('HTML جاهز للقالب', exportHTML(), 'yallashoot-layout.html');
+document.getElementById('btnJson').onclick = ()=> openModal('ترتيب الصفحة (JSON)', exportJSON(), 'yallashoot-layout.json');
+
+/* ---------- قائمة ⋯ ---------- */
+document.getElementById('btnMore').onclick = ()=>{
+  const m = document.createElement('div');
+  m.style.cssText = 'position:fixed;top:52px;left:10px;background:#fff;border:1px solid #dfe3ea;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:120;padding:6px;min-width:190px';
+  m.innerHTML = `<button style="display:block;width:100%;text-align:right;padding:10px;font-size:13px;font-weight:700;border-radius:8px">⬆ استيراد JSON</button>
+    <button style="display:block;width:100%;text-align:right;padding:10px;font-size:13px;font-weight:700;border-radius:8px">↺ إعادة تعيين القالب</button>
+    <button style="display:block;width:100%;text-align:right;padding:10px;font-size:13px;font-weight:700;border-radius:8px;color:#b91c1c">🗑 مسح المحفوظ</button>`;
+  document.body.appendChild(m);
+  const close = ()=> m.remove();
+  setTimeout(()=>document.addEventListener('click', close, {once:true}), 0);
+  m.children[0].onclick = ()=>{
+    const raw = prompt('الصق JSON الترتيب هنا:');
+    if(raw){ try{ const p = JSON.parse(raw); if(p.sections){ state=p; selected=null; save(); render(); toast('تم استيراد الترتيب'); } }catch(e){ toast('JSON غير صالح'); } }
+    close();
+  };
+  m.children[1].onclick = ()=>{ if(confirm('إعادة القالب لترتيبه الأصلي؟')){ state = defaultState(); selected=null; save(); render(); toast('تمت إعادة التعيين'); } close(); };
+  m.children[2].onclick = ()=>{ localStorage.removeItem(LS_KEY); toast('تم مسح المحفوظ'); close(); };
+};
+
+/* ---------- عرض موبايل / ديسكتوب ---------- */
+const phone = document.getElementById('phone');
+document.getElementById('btnPhone').onclick = ()=> setView('phone');
+document.getElementById('btnDesktop').onclick = ()=> setView('desktop');
+function setView(v){
+  const isD = v==='desktop';
+  phone.classList.toggle('desktop-mode', isD);
+  canvas.classList.toggle('desktop', isD);
+  document.getElementById('btnPhone').classList.toggle('on', !isD);
+  document.getElementById('btnDesktop').classList.toggle('on', isD);
+  document.getElementById('wLabel').textContent = isD ? '1000px ديسكتوب' : '390px موبايل';
+  fitPhone();
+}
+function fitPhone(){
+  const wrap = document.querySelector('.stage-wrap');
+  const isD = phone.classList.contains('desktop-mode');
+  if(!isD){ phone.style.transform=''; wrap.style.height=''; return; }
+  const w = 1000;
+  const avail = Math.min(window.innerWidth - 30, w);
+  const k = Math.min(1, avail / w);
+  if(k < 1){
+    phone.style.transformOrigin = 'top center';
+    phone.style.transform = 'scale(' + k + ')';
+    wrap.style.height = (phone.offsetHeight * k + 46) + 'px';
+  } else {
+    phone.style.transform = ''; wrap.style.height = '';
+  }
+}
+window.addEventListener('resize', fitPhone);
+
+/* ---------- تبديل الصفحة ---------- */
+function setPage(ix){
+  pageIx = Math.max(0, Math.min(state.pages.length-1, ix));
+  selected = null; syncPageBtns(); render();
+  document.getElementById('canvas').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function syncPageBtns(){
+  const home = document.getElementById('pgHome'), post = document.getElementById('pgPost');
+  const id = curPage().id;
+  home.classList.toggle('on', id==='home');
+  post.classList.toggle('on', id==='post');
+  post.textContent = state.pages[1] ? state.pages[1].name : 'صفحة الموضوع';
+  home.textContent = state.pages[0] ? state.pages[0].name : 'الرئيسية';
+}
+document.getElementById('pgHome').onclick = ()=> setPage(0);
+document.getElementById('pgPost').onclick = ()=> setPage(1);
+
+/* ---------- بدء ---------- */
+load();
+if(!state.pages) state = defaultState();
+syncPageBtns();
+render();
+setView('phone');
+window.addEventListener('beforeunload', save);
+</script>
+</body>
+</html>
